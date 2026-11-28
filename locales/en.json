@@ -1,0 +1,183 @@
+{
+  "plugin": {
+    "name": "Mac Manager",
+    "description": "Sleep, wake, restart and check on the Macs in your host list."
+  },
+  "action": {
+    "title": "Mac Manager",
+    "sleep": "Sleep",
+    "wake": "Wake",
+    "restart": "Restart",
+    "restart-unlock": "Restart and Unlock",
+    "shutdown": "Shut Down",
+    "info": "Mac Info"
+  },
+  "confirm": {
+    "sleep": {
+      "title": "Put {{name}} to sleep?",
+      "description": "Termix closes all its connections to it until you wake it."
+    },
+    "restart": {
+      "title": "Restart {{name}}?",
+      "description": "Unsaved work is lost. If FileVault is on, unlock it from a terminal after the restart.",
+      "descriptionOn": "Unsaved work is lost. After the restart, unlock FileVault from a terminal.",
+      "descriptionOff": "Unsaved work is lost.",
+      "unlockLine": "To unlock FileVault after the restart, click Restart and Unlock.",
+      "lockedLine": "FileVault can't be unlocked remotely. Someone has to enter the password at the Mac.",
+      "unlockOnlyLine": "After Restart, someone has to enter the password at the Mac. Restart and Unlock doesn't need that."
+    },
+    "restart-unlock": {
+      "hint": "macOS unlocks FileVault by itself this once. It keeps an unlock key in memory until the restart, as Apple's updates do."
+    },
+    "shutdown": {
+      "title": "Shut Down {{name}}?",
+      "description": "Unsaved work is lost. Someone has to press its power button to start it again."
+    }
+  },
+  "pending": {
+    "wake": "Waking {{name}}…"
+  },
+  "done": {
+    "sleep_one": "{{name}} goes to sleep in a few seconds. Closed {{count}} connection.",
+    "sleep_other": "{{name}} goes to sleep in a few seconds. Closed {{count}} connections.",
+    "wake": "{{name}} is awake.",
+    "restart": "{{name}} is restarting. If FileVault is on, open a terminal to it to unlock it.",
+    "restartOn": "{{name}} is restarting. Open a terminal to it to unlock FileVault.",
+    "restartOff": "{{name}} is restarting.",
+    "restartLocked": "{{name}} is restarting. Someone has to enter the password at the Mac to unlock FileVault.",
+    "restart-unlock": "{{name}} is restarting and will unlock FileVault by itself.",
+    "shutdown": "{{name}} is shutting down."
+  },
+  "failed": {
+    "sleep": "Couldn't put {{name}} to sleep.",
+    "wake": "Couldn't wake {{name}}.",
+    "restart": "Couldn't restart {{name}}.",
+    "restart-unlock": "Couldn't restart and unlock {{name}}.",
+    "shutdown": "Couldn't shut down {{name}}."
+  },
+  "error": {
+    "unreachable": "{{name}} didn't answer. It may be off or offline.",
+    "timeout": "{{name}} took too long to answer.",
+    "not-mac": "{{name}} doesn't run macOS.",
+    "not-enabled": "Mac management is off for {{name}}. Turn it on in Settings.",
+    "no-edit-access": "Sleep, Restart and Shut Down need edit access to {{name}}.",
+    "sign-in-refused": "Termix can't sign in to {{name}}. If it just restarted with FileVault on, open a terminal to it to unlock it.",
+    "not-found": "Termix can't find {{name}}, or you no longer have access to it."
+  },
+  "badge": {
+    "asleep": "Asleep",
+    "tooltip": "Put to sleep from Mac Manager. Termix leaves it alone until you wake it."
+  },
+  "tab": {
+    "title": "Mac",
+    "noHost": "Open this from a Mac's menu in the host list.",
+    "loading": "Asking the Mac…",
+    "loadFailed": "Couldn't get the Mac's details.",
+    "retry": "Try again",
+    "refresh": "Refresh",
+    "asleep": {
+      "title": "{{name}} is asleep",
+      "body": "Termix isn't connecting to it, so it stays asleep. Waking it can take up to a minute."
+    },
+    "locked": {
+      "title": "Termix can't sign in to {{name}}",
+      "body": "If it just restarted and FileVault is on, it's waiting to be unlocked. Open a terminal to it and enter the Mac's password when asked. The Mac then finishes starting up, and you can press Try again.",
+      "openTerminal": "Open terminal"
+    }
+  },
+  "info": {
+    "model": "Model",
+    "chip": "Chip",
+    "memory": "Memory",
+    "macos": "macOS",
+    "uptime": "Up for",
+    "battery": "Battery",
+    "noBattery": "No battery",
+    "disk": "Free disk",
+    "diskValue": "{{free}} of {{total}}",
+    "fileVault": "FileVault",
+    "user": "Signs in as"
+  },
+  "power": {
+    "title": "Power",
+    "hint": "Sleep, Restart and Shut Down ask for {{user}}'s password on the Mac. It's used once for sudo and never kept.",
+    "noEdit": "Sleep, Restart and Shut Down need edit access to this host.",
+    "sleep": "Sleep after",
+    "displaysleep": "Screen off after",
+    "womp": "Wake for network access",
+    "ttyskeepawake": "Open terminals keep it awake",
+    "tcpkeepalive": "Keep network connections while asleep",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "never": "Never",
+    "on": "On",
+    "off": "Off"
+  },
+  "powerSettings": {
+    "title": "Sleep settings"
+  },
+  "setup": {
+    "title": "Skip the password (optional)",
+    "summary": "Rather not type the password each time?",
+    "intro": "Paste this once into Terminal on {{name}}. It asks for your password one last time, checks the new rule with visudo, then lets {{user}} run only these three commands with sudo without a password: pmset sleepnow, shutdown -r now and shutdown -h now.",
+    "after": "Then press Refresh.",
+    "undo": "To undo it, delete the file:",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy. Select the text and copy it by hand."
+  },
+  "password": {
+    "label": "Password for {{name}}",
+    "labelUser": "Password for {{user}} on {{name}}",
+    "wrong": "That password didn't work.",
+    "notSudoer": "{{user}} can't use sudo on this Mac.",
+    "thisUser": "This user",
+    "cancel": "Cancel"
+  },
+  "updates": {
+    "title": "Software updates",
+    "check": "Check for updates",
+    "checking": "Checking… this can take a minute.",
+    "none": "No updates waiting.",
+    "hint": "Asks the Mac's Software Update. Nothing is installed.",
+    "failed": "Couldn't check for updates."
+  },
+  "find": {
+    "button": "Find Macs",
+    "hint": "Turn on the switch for each Mac, or press Find Macs to check which hosts run macOS.",
+    "loading": "Loading hosts…",
+    "scanning": "Checking your hosts…",
+    "empty": "No SSH hosts you can edit.",
+    "enable_one": "Turn on Mac management for {{count}} host",
+    "enable_other": "Turn on Mac management for {{count}} hosts",
+    "enabled_one": "Turned on for {{count}} host.",
+    "enabled_other": "Turned on for {{count}} hosts.",
+    "none": "No other Macs found.",
+    "tagged": "Tagged",
+    "failed": "Couldn't check the hosts.",
+    "saveFailed": "Couldn't change Mac management.",
+    "skippedHost": "You can't edit {{name}} anymore.",
+    "skipped_one": "You can't edit {{count}} of these hosts anymore.",
+    "skipped_other": "You can't edit {{count}} of these hosts anymore."
+  },
+  "permissions": {
+    "use": {
+      "title": "Use Mac Manager",
+      "description": "See Mac Info and wake Macs. Sleep, Restart and Shut Down also need edit access to the host."
+    }
+  },
+  "settings": {
+    "host": {
+      "enable": {
+        "label": "Mac management",
+        "description": "Show the ⌘ button for this host. Hosts tagged macos, mac or darwin get it without this."
+      }
+    },
+    "user": {
+      "findMacs": {
+        "label": "Mac management",
+        "description": "Show the ⌘ button for these hosts. Hosts tagged macos, mac or darwin get it without this."
+      }
+    }
+  }
+}

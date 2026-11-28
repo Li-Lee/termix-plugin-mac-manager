@@ -1,0 +1,134 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Termix-SSH/Termix/main/scripts/authz/authz.schema.json",
+  "routes": {
+    "GET /plugin-api/mac-manager/asleep": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "filtered": true,
+      "note": "Lists only hosts the caller can see"
+    },
+    "GET /plugin-api/mac-manager/hosts/:hostId/info": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "resource": {
+        "kind": "host",
+        "min": "connect"
+      },
+      "params": {
+        "hostId": "host"
+      },
+      "allowed": "any",
+      "note": "Runs a command on the host over SSH; the CI fixture host is not a Mac"
+    },
+    "GET /plugin-api/mac-manager/hosts/:hostId/sudo": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "resource": {
+        "kind": "host",
+        "min": "connect"
+      },
+      "params": {
+        "hostId": "host"
+      },
+      "allowed": "any",
+      "note": "Runs sudo -n -l on the host over SSH; the CI fixture host is not a Mac"
+    },
+    "GET /plugin-api/mac-manager/hosts/:hostId/updates": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "resource": {
+        "kind": "host",
+        "min": "connect"
+      },
+      "params": {
+        "hostId": "host"
+      },
+      "allowed": "any",
+      "note": "Runs a command on the host over SSH; the CI fixture host is not a Mac"
+    },
+    "POST /plugin-api/mac-manager/hosts/:hostId/wake": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "resource": {
+        "kind": "host",
+        "min": "connect"
+      },
+      "params": {
+        "hostId": "host"
+      },
+      "body": {},
+      "allowed": "any",
+      "note": "Needs a real Mac to wake"
+    },
+    "POST /plugin-api/mac-manager/hosts/:hostId/sleep": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "resource": {
+        "kind": "host",
+        "min": "edit"
+      },
+      "params": {
+        "hostId": "host"
+      },
+      "body": {},
+      "destructive": true
+    },
+    "POST /plugin-api/mac-manager/hosts/:hostId/restart": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "resource": {
+        "kind": "host",
+        "min": "edit"
+      },
+      "params": {
+        "hostId": "host"
+      },
+      "body": {},
+      "destructive": true
+    },
+    "POST /plugin-api/mac-manager/hosts/:hostId/restart-unlock": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "resource": {
+        "kind": "host",
+        "min": "edit"
+      },
+      "params": {
+        "hostId": "host"
+      },
+      "body": {},
+      "destructive": true
+    },
+    "POST /plugin-api/mac-manager/hosts/:hostId/shutdown": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "resource": {
+        "kind": "host",
+        "min": "edit"
+      },
+      "params": {
+        "hostId": "host"
+      },
+      "body": {},
+      "destructive": true
+    },
+    "POST /plugin-api/mac-manager/scan": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "filtered": true,
+      "body": {},
+      "allowed": "any",
+      "note": "Connects to each host the caller can edit; answers only about those"
+    },
+    "POST /plugin-api/mac-manager/enable": {
+      "access": "user",
+      "permission": "mac-manager.use",
+      "body": {
+        "hostIds": [1],
+        "enabled": true
+      },
+      "allowed": "any",
+      "note": "Turns the host switch on or off only for hosts the caller can edit; others are skipped"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "id": "mac-manager",
+  "name": "Mac Manager",
+  "version": "1.0.0",
+  "description": "Sleep, wake, restart and check on the Macs in your host list.",
+  "author": {
+    "name": "Li-Lee",
+    "url": "https://github.com/Li-Lee"
+  },
+  "license": "Apache-2.0",
+  "repository": "https://github.com/Li-Lee/termix-plugin-mac-manager",
+  "docs": "https://github.com/Li-Lee/termix-plugin-mac-manager/tree/main/docs",
+  "category": "Infrastructure",
+  "icon": "Command",
+  "features": [
+    "A ⌘ button on your Macs in the host list: Sleep, Wake, Restart, Shut Down and Mac Info",
+    "On supported Macs with FileVault, Restart and Unlock brings the Mac back unlocked",
+    "Mac Info: model, chip, memory, macOS version, uptime, battery, free disk and software updates"
+  ],
+  "engine": {
+    "termix": ">=26.11.3-0",
+    "api": "^2.9.0"
+  },
+  "capabilities": [
+    "hosts:read",
+    "hosts:connect-policy",
+    "ssh:connect",
+    "credentials:use",
+    "kv:own",
+    "network:serve",
+    "ui:surface"
+  ],
+  "sandbox": {
+    "schedules": [],
+    "events": []
+  },
+  "contributes": {
+    "tabs": [
+      {
+        "id": "mac-manager",
+        "titleKey": "tab.title",
+        "icon": "Command",
+        "openFrom": ["host-context-menu", "palette"]
+      }
+    ],
+    "permissions": [
+      {
+        "name": "use",
+        "titleKey": "permissions.use.title",
+        "descriptionKey": "permissions.use.description",
+        "defaultRoles": ["admin", "user"]
+      }
+    ],
+    "settings": {
+      "host": {
+        "enableKey": "enableMac",
+        "enableLabelKey": "settings.host.enable.label",
+        "enableDescriptionKey": "settings.host.enable.description",
+        "enableDefault": false,
+        "editorGroup": "ssh",
+        "editorOrder": 95,
+        "fields": []
+      },
+      "user": [
+        {
+          "key": "findMacs",
+          "type": "custom",
+          "component": "find-macs",
+          "labelKey": "settings.user.findMacs.label",
+          "descriptionKey": "settings.user.findMacs.description"
+        }
+      ]
+    }
+  },
+  "locales": "locales",
+  "platforms": ["linux", "win32", "darwin"]
+}
