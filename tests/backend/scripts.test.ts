@@ -1,5 +1,8 @@
+import { chmod, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  INFO_SCRIPT,
   NOT_MAC_EXIT,
   detachedSudoScript,
   parseInfo,
@@ -19,6 +22,37 @@ import {
   tagsSayMac,
 } from "../../src/shared/mac.js";
 import { MAC_INFO_OUTPUT } from "./fixtures.js";
+import { listingMac } from "./sudo-listing.js";
+
+/** What `diskutil info -plist` prints, cut down to the keys the script reads. */
+const DISKUTIL_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>SMARTDeviceSpecificKeysMayVaryNotGuaranteed</key>
+	<dict>
+		<key>AVAILABLE_SPARE</key>
+		<integer>100</integer>
+		<key>AVAILABLE_SPARE_THRESHOLD</key>
+		<integer>99</integer>
+		<key>DATA_UNITS_WRITTEN_0</key>
+		<integer>4071510</integer>
+		<key>DATA_UNITS_WRITTEN_1</key>
+		<integer>0</integer>
+		<key>MEDIA_ERRORS_0</key>
+		<integer>0</integer>
+		<key>MEDIA_ERRORS_1</key>
+		<integer>0</integer>
+		<key>PERCENTAGE_USED</key>
+		<integer>7</integer>
+		<key>TEMPERATURE</key>
+		<integer>303</integer>
+	</dict>
+	<key>SMARTStatus</key>
+	<string>Failing</string>
+</dict>
+</plist>
+`;
 
 describe("parseInfo", () => {
   it("reads what the info script prints on a Mac", () => {
@@ -34,6 +68,15 @@ describe("parseInfo", () => {
       uptimeSeconds: 259200,
       diskTotalBytes: 3907805184 * 1024,
       diskFreeBytes: 2930853888 * 1024,
+      diskHealth: "verified",
+      diskSmart: {
+        percentUsed: 2,
+        spare: 100,
+        spareThreshold: 99,
+        bytesWritten: 4071510 * 512_000,
+        mediaErrors: 0,
+        temperatureC: 30,
+      },
       battery: null,
       power: {
         sleep: "0",
@@ -97,6 +140,90 @@ describe("parseInfo", () => {
     expect(info?.memoryBytes).toBeNull();
     expect(info?.uptimeSeconds).toBeNull();
     expect(info?.diskTotalBytes).toBeNull();
+  });
+
+  it("reads the disk's SMART status", () => {
+    const health = (line: string) =>
+      parseInfo(`os=Darwin\nsmart=${line}\n`)?.diskHealth;
+    expect(health("Verified")).toBe("verified");
+    expect(health("Failing")).toBe("failing");
+    // Any other word from diskutil is worth a warning.
+    expect(health("About to Fail")).toBe("failing");
+    // USB and virtual disks.
+    expect(health("Not Supported")).toBeNull();
+    expect(parseInfo("os=Darwin\n")?.diskHealth).toBeNull();
+  });
+
+  it("reads the disk's SMART log", () => {
+    const smart = (log: string) =>
+      parseInfo(`os=Darwin\nsmart_log=${log}\n`)?.diskSmart;
+    // 128-bit counters come in two halves.
+    expect(
+      smart(
+        '{"DATA_UNITS_WRITTEN_0":5,"DATA_UNITS_WRITTEN_1":1,"MEDIA_ERRORS_0":3}',
+      ),
+    ).toEqual({
+      percentUsed: null,
+      spare: null,
+      spareThreshold: null,
+      bytesWritten: (2 ** 64 + 5) * 512_000,
+      mediaErrors: 3,
+      temperatureC: null,
+    });
+    // 0 kelvin means no reading.
+    expect(smart('{"TEMPERATURE":0,"PERCENTAGE_USED":104}')).toMatchObject({
+      percentUsed: 104,
+      temperatureC: null,
+    });
+    // Nothing it can use.
+    expect(smart('{"POWER_ON_HOURS_0":21}')).toBeNull();
+    expect(smart('{"PERCENTAGE_USED":-1,"AVAILABLE_SPARE":"100"}')).toBeNull();
+    expect(smart("[1,2]")).toBeNull();
+    expect(smart("{not json")).toBeNull();
+    expect(parseInfo("os=Darwin\n")?.diskSmart).toBeNull();
+  });
+
+  it("asks diskutil about the disk it measures", async () => {
+    const mac = await listingMac({});
+    try {
+      // diskutil's own layout: the label padded with spaces.
+      await writeFile(
+        join(mac.dir, "diskutil"),
+        `#!/bin/sh
+printf '%s\\n' "$*" >> "${mac.dir}/diskutil-argv"
+[ "$2" = -plist ] && exec cat "${mac.dir}/plist"
+cat <<'EOF'
+   Device Node:               /dev/disk3s5
+   SMART Status:              Failing
+   Device Location:           Internal
+EOF
+`,
+      );
+      await chmod(join(mac.dir, "diskutil"), 0o755);
+      await writeFile(join(mac.dir, "plist"), DISKUTIL_PLIST);
+      const result = await mac.run(INFO_SCRIPT);
+      expect(result.code).toBe(0);
+      expect(result.stdout).toContain("smart=Failing\n");
+      const info = parseInfo(result.stdout);
+      expect(info?.diskHealth).toBe("failing");
+      // The Data volume on a Mac, / where there is none (as in CI).
+      expect(await readFile(join(mac.dir, "diskutil-argv"), "utf8")).toMatch(
+        /^info (\/System\/Volumes\/Data|\/)\ninfo -plist \1\n$/,
+      );
+      // plutil comes with macOS: the log takes the real one.
+      if (process.platform === "darwin") {
+        expect(info?.diskSmart).toEqual({
+          percentUsed: 7,
+          spare: 100,
+          spareThreshold: 99,
+          bytesWritten: 4071510 * 512_000,
+          mediaErrors: 0,
+          temperatureC: 30,
+        });
+      }
+    } finally {
+      await mac.done();
+    }
   });
 });
 

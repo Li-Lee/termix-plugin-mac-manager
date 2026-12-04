@@ -1,5 +1,6 @@
 import {
   SUDO_COMMANDS,
+  type DiskSmart,
   type MacInfo,
   type PowerCheck,
   type SudoAction,
@@ -66,6 +67,8 @@ echo "now=$(date +%s)"
 disk=/System/Volumes/Data
 [ -d "$disk" ] || disk=/
 df -k "$disk" 2>/dev/null | awk 'NR==2 {print "disk=" $2 " " $4}'
+LC_ALL=C diskutil info "$disk" 2>/dev/null | awk -F': *' '$1 ~ /^ *SMART Status$/ {print "smart=" $2}'
+LC_ALL=C diskutil info -plist "$disk" 2>/dev/null | plutil -extract SMARTDeviceSpecificKeysMayVaryNotGuaranteed json -o - - 2>/dev/null | awk 'NR==1 && /^\\{/ {print "smart_log=" $0}'
 pmset -g batt 2>/dev/null | awk -F'\\t' 'NR==2 {print "battery=" $2}'
 pmset -g 2>/dev/null | awk '$1=="sleep"||$1=="displaysleep"||$1=="womp"||$1=="ttyskeepawake"||$1=="tcpkeepalive" {print "pm_" $1 "=" $2}'
 ${FILEVAULT}
@@ -375,6 +378,58 @@ function num(value: string | undefined): number | null {
   return Number.isSafeInteger(parsed) ? parsed : null;
 }
 
+/**
+ * diskutil's "SMART Status": "Verified", "Failing", or "Not Supported" for a
+ * disk that doesn't report one (USB, virtual). Any other word is a warning.
+ */
+function diskHealthOf(value: string | undefined): MacInfo["diskHealth"] {
+  if (!value || /^not supported/i.test(value)) return null;
+  return value === "Verified" ? "verified" : "failing";
+}
+
+// NVMe counts data in units of 1000 blocks of 512 bytes.
+const NVME_DATA_UNIT = 512_000;
+
+/**
+ * The NVMe SMART log diskutil shares as SMARTDeviceSpecificKeysMayVaryNotGuaranteed,
+ * as one line of JSON. 128-bit counters come split in two: KEY_0 low, KEY_1 high.
+ * TEMPERATURE is in kelvin, 0 when not reported.
+ */
+function diskSmartOf(value: string | undefined): DiskSmart | null {
+  if (!value) return null;
+  let log: unknown;
+  try {
+    log = JSON.parse(value);
+  } catch {
+    return null;
+  }
+  if (!log || typeof log !== "object" || Array.isArray(log)) return null;
+  const entries = log as Record<string, unknown>;
+  const count = (key: string): number | null => {
+    const found = entries[key];
+    return typeof found === "number" &&
+      Number.isSafeInteger(found) &&
+      found >= 0
+      ? found
+      : null;
+  };
+  const wide = (key: string): number | null => {
+    const low = count(`${key}_0`);
+    return low === null ? null : (count(`${key}_1`) ?? 0) * 2 ** 64 + low;
+  };
+  const units = wide("DATA_UNITS_WRITTEN");
+  const kelvin = count("TEMPERATURE");
+  const smart: DiskSmart = {
+    percentUsed: count("PERCENTAGE_USED"),
+    spare: count("AVAILABLE_SPARE"),
+    spareThreshold: count("AVAILABLE_SPARE_THRESHOLD"),
+    bytesWritten: units === null ? null : units * NVME_DATA_UNIT,
+    mediaErrors: wide("MEDIA_ERRORS"),
+    temperatureC: kelvin ? kelvin - 273 : null,
+  };
+  return Object.values(smart).some((field) => field !== null) ? smart : null;
+}
+
 /** null when the host isn't a Mac. */
 export function parseInfo(stdout: string): MacInfo | null {
   const pairs = parsePairs(stdout);
@@ -400,6 +455,8 @@ export function parseInfo(stdout: string): MacInfo | null {
       boot !== null && now !== null && now >= boot ? now - boot : null,
     diskTotalBytes: total != null ? total * 1024 : null,
     diskFreeBytes: free != null ? free * 1024 : null,
+    diskHealth: diskHealthOf(pairs.get("smart")),
+    diskSmart: diskSmartOf(pairs.get("smart_log")),
     battery: pairs.get("battery") || null,
     power,
     sudo,

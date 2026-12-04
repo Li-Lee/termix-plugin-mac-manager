@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+
+- Mac Info shows the startup disk's health and warns when the disk is failing
+- Mac Info shows the startup disk's wear, spare blocks, data written, data errors and temperature, where macOS shares them
+
 ## 1.0.0
 
 First release.

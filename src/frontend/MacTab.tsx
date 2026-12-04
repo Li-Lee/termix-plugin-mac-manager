@@ -8,6 +8,7 @@ import {
   RotateCw,
   SquareTerminal,
   Sun,
+  TriangleAlert,
 } from "lucide-react";
 import {
   useToast,
@@ -33,6 +34,7 @@ import {
   SUDOERS_FILE,
   isSafeUserName,
   sudoersInstallCommand,
+  type DiskSmart,
   type MacInfo,
   type PowerAction,
   type PowerCheck,
@@ -56,6 +58,15 @@ interface Updates {
 }
 
 const SWITCHES = new Set(["womp", "ttyskeepawake", "tcpkeepalive"]);
+
+function Warning({ text }: { text: string }) {
+  return (
+    <span className="flex items-center gap-1.5 text-warning">
+      <TriangleAlert className="size-3.5 shrink-0" />
+      {text}
+    </span>
+  );
+}
 
 export function createMacTab(app: TermixApp) {
   return function MacTab({ host, isVisible }: TabProps) {
@@ -171,6 +182,58 @@ export function createMacTab(app: TermixApp) {
         : value;
     };
 
+    // Warns past the rated life, below the spare threshold and on any error.
+    const smartItems = (smart: DiskSmart) => {
+      const { percentUsed, spare, spareThreshold, mediaErrors } = smart;
+      const wear =
+        percentUsed === null
+          ? ""
+          : t("smart.wearValue", { percent: percentUsed });
+      const spareText =
+        spare === null ? "" : t("smart.spareValue", { percent: spare });
+      return [
+        {
+          label: t("smart.wear"),
+          value:
+            percentUsed !== null && percentUsed >= 100 ? (
+              <Warning text={wear} />
+            ) : (
+              wear
+            ),
+        },
+        {
+          label: t("smart.spare"),
+          value:
+            spare !== null &&
+            spareThreshold !== null &&
+            spare < spareThreshold ? (
+              <Warning text={spareText} />
+            ) : (
+              spareText
+            ),
+        },
+        { label: t("smart.written"), value: formatBytes(smart.bytesWritten) },
+        {
+          label: t("smart.errors"),
+          value:
+            mediaErrors === null ? (
+              ""
+            ) : mediaErrors > 0 ? (
+              <Warning text={String(mediaErrors)} />
+            ) : (
+              t("smart.noErrors")
+            ),
+        },
+        {
+          label: t("smart.temperature"),
+          value:
+            smart.temperatureC === null
+              ? ""
+              : t("smart.temperatureValue", { degrees: smart.temperatureC }),
+        },
+      ];
+    };
+
     let body;
     if (view.kind === "loading") {
       body = <LoadingState label={t("tab.loading")} />;
@@ -279,6 +342,17 @@ export function createMacTab(app: TermixApp) {
                       : "",
                 },
                 {
+                  label: t("info.diskHealth"),
+                  value:
+                    info.diskHealth === "failing" ? (
+                      <Warning text={t("info.diskFailing")} />
+                    ) : info.diskHealth === "verified" ? (
+                      t("info.diskVerified")
+                    ) : (
+                      ""
+                    ),
+                },
+                {
                   label: t("info.fileVault"),
                   value:
                     info.fileVault === null
@@ -379,6 +453,11 @@ export function createMacTab(app: TermixApp) {
               }))}
             />
           </TileFrame>
+          {info.diskSmart && (
+            <TileFrame title={t("smart.title")}>
+              <InfoGrid className="p-3" items={smartItems(info.diskSmart)} />
+            </TileFrame>
+          )}
           <TileFrame
             title={t("updates.title")}
             actions={

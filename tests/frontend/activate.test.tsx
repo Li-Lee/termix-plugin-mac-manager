@@ -61,6 +61,15 @@ const info: MacInfo = {
   uptimeSeconds: 60 * 86_400,
   diskTotalBytes: 4e12,
   diskFreeBytes: 3e12,
+  diskHealth: "verified",
+  diskSmart: {
+    percentUsed: 2,
+    spare: 100,
+    spareThreshold: 99,
+    bytesWritten: 2 * 1024 ** 4,
+    mediaErrors: 0,
+    temperatureC: 30,
+  },
   battery: null,
   power: { sleep: "0", womp: "1" },
   sudo: { sleep: true, restart: false, shutdown: false },
@@ -630,6 +639,8 @@ describe("Mac tab", () => {
     expect(screen.getByText("128 GB")).toBeTruthy();
     expect(screen.getByText("27.2 (27C55)")).toBeTruthy();
     expect(screen.getByText("60 d 0 h")).toBeTruthy();
+    expect(screen.getByText("Disk health")).toBeTruthy();
+    expect(screen.getByText("Verified")).toBeTruthy();
     // Inset like the other sections: TileFrame and InfoGrid add no padding.
     expect(screen.getByText("Mac17,4").closest("dl")?.className).toContain(
       "p-3",
@@ -640,6 +651,74 @@ describe("Mac tab", () => {
     expect(
       screen.getByText("sudo -u root rm /etc/sudoers.d/termix-mac-manager"),
     ).toBeTruthy();
+  });
+
+  it("warns when the disk is failing", async () => {
+    rendered = await renderWithApp(plugin, {
+      manifest,
+      locales,
+      api: api([], PASSWORDLESS, true, { diskHealth: "failing" }) as never,
+    });
+    rendered.renderTab("mac-manager", { host: macHost, isVisible: true });
+    const warning = await screen.findByText("Failing. Back up this Mac now.");
+    expect(warning.closest("span")?.className).toContain("text-warning");
+  });
+
+  it("shows the startup disk's wear, data written and temperature", async () => {
+    rendered = await renderWithApp(plugin, {
+      manifest,
+      locales,
+      api: api() as never,
+    });
+    rendered.renderTab("mac-manager", { host: macHost, isVisible: true });
+    expect(await screen.findByText("Startup disk")).toBeTruthy();
+    expect(screen.getByText("2% of rated life")).toBeTruthy();
+    expect(screen.getByText("100%")).toBeTruthy();
+    expect(screen.getByText("2.0 TB")).toBeTruthy();
+    expect(screen.getByText("None")).toBeTruthy();
+    expect(screen.getByText("30 °C")).toBeTruthy();
+    expect(
+      screen.getByText("2% of rated life").closest(".text-warning"),
+    ).toBeNull();
+  });
+
+  it("warns past the rated life, below the spare threshold and on data errors", async () => {
+    rendered = await renderWithApp(plugin, {
+      manifest,
+      locales,
+      api: api([], PASSWORDLESS, true, {
+        diskSmart: {
+          percentUsed: 103,
+          spare: 5,
+          spareThreshold: 10,
+          bytesWritten: null,
+          mediaErrors: 3,
+          temperatureC: null,
+        },
+      }) as never,
+    });
+    rendered.renderTab("mac-manager", { host: macHost, isVisible: true });
+    for (const text of ["103% of rated life", "5%", "3"]) {
+      const value = await screen.findByText(text);
+      expect(value.closest("span")?.className).toContain("text-warning");
+    }
+    expect(screen.queryByText("Data written")).toBeNull();
+    expect(screen.queryByText("Temperature")).toBeNull();
+  });
+
+  it("leaves out disk health and the startup disk when the disk doesn't report them", async () => {
+    rendered = await renderWithApp(plugin, {
+      manifest,
+      locales,
+      api: api([], PASSWORDLESS, true, {
+        diskHealth: null,
+        diskSmart: null,
+      }) as never,
+    });
+    rendered.renderTab("mac-manager", { host: macHost, isVisible: true });
+    expect(await screen.findByText("Mac17,4")).toBeTruthy();
+    expect(screen.queryByText("Disk health")).toBeNull();
+    expect(screen.queryByText("Startup disk")).toBeNull();
   });
 
   it("explains a refused sign-in and opens a terminal to unlock FileVault", async () => {

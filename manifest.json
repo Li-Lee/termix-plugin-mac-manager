@@ -1,7 +1,7 @@
 {
   "id": "mac-manager",
   "name": "Mac Manager",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Sleep, wake, restart and check on the Macs in your host list.",
   "author": {
     "name": "Li-Lee",

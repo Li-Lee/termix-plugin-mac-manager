@@ -95,8 +95,23 @@
     "noBattery": "No battery",
     "disk": "Free disk",
     "diskValue": "{{free}} of {{total}}",
+    "diskHealth": "Disk health",
+    "diskVerified": "Verified",
+    "diskFailing": "Failing. Back up this Mac now.",
     "fileVault": "FileVault",
     "user": "Signs in as"
+  },
+  "smart": {
+    "title": "Startup disk",
+    "wear": "Wear",
+    "wearValue": "{{percent}}% of rated life",
+    "spare": "Spare blocks",
+    "spareValue": "{{percent}}%",
+    "written": "Data written",
+    "errors": "Data errors",
+    "noErrors": "None",
+    "temperature": "Temperature",
+    "temperatureValue": "{{degrees}} °C"
   },
   "power": {
     "title": "Power",

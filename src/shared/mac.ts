@@ -76,6 +76,20 @@ export function sudoersInstallCommand(user: string): string {
   return `/bin/sh -c '${script}'`;
 }
 
+/** From the NVMe SMART log. Each value is null when the disk didn't give it. */
+export interface DiskSmart {
+  /** Share of the rated write life used, in percent. It can pass 100. */
+  percentUsed: number | null;
+  /** Spare blocks left, in percent. */
+  spare: number | null;
+  /** The disk warns when spare drops below this, in percent. */
+  spareThreshold: number | null;
+  bytesWritten: number | null;
+  /** Data the disk couldn't recover (Media and Data Integrity Errors). */
+  mediaErrors: number | null;
+  temperatureC: number | null;
+}
+
 export interface MacInfo {
   user: string;
   name: string;
@@ -87,6 +101,10 @@ export interface MacInfo {
   uptimeSeconds: number | null;
   diskTotalBytes: number | null;
   diskFreeBytes: number | null;
+  /** The startup disk's SMART status; null when the disk doesn't report one. */
+  diskHealth: "verified" | "failing" | null;
+  /** The startup disk's NVMe SMART log; null when macOS doesn't share it. */
+  diskSmart: DiskSmart | null;
   /** The battery line from pmset, or null on a Mac without one. */
   battery: string | null;
   /** pmset settings that decide how the Mac sleeps and wakes. */

@@ -172,6 +172,13 @@ aren't obvious from the code, and anything that has bitten you before.
   stdin is /dev/null unless handed another fd, hence `exec 3<&0`. Always needs the password, even with the sudoers
   line: fdesetup needs the user's own password. Tested with stand-ins in `password-command.test.ts`. Never run the
   real command in tests.
+- Disk health: the "SMART Status" line of `diskutil info` for the volume the free disk line measures (no root,
+  nothing to install). "Verified" is fine, "Not Supported" (USB and virtual disks) hides the row, and any other word
+  shows a warning. The Startup disk section is the NVMe SMART log from `diskutil info -plist`, key
+  `SMARTDeviceSpecificKeysMayVaryNotGuaranteed` (Apple's name: treat every key as optional). `plutil -extract … json`
+  turns that dict into one JSON line (`smart_log`), and `diskSmartOf` reads only the keys it knows: 128-bit counters
+  come as `_0` (low) and `_1` (high), data units are 512 000 bytes, TEMPERATURE is kelvin with 0 for none. Power-on
+  hours are left out: Apple's SSDs report far too few. No log (older macOS, other disks) hides the section.
 - Toasts: only `useToast()` from the SDK. A frame has no Toaster, so `toast` from `sonner` never shows (Termix
   issue #1971). It has no loading toast, so a long action says so with `info` first.
 - The host button's menu rows can't have their own icons: in Termix 26.11.3 an item is only `{ id, label, run }` and

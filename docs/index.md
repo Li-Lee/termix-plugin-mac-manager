@@ -37,7 +37,16 @@ To undo it, run `sudo -u root rm /etc/sudoers.d/termix-mac-manager`.
 - **Before choosing Restart with FileVault on**, check how you will unlock the disk. Unlocking over SSH requires Apple silicon, macOS 26 or later, Remote Login, and either Ethernet or a previously joined Wi-Fi network that uses WPA2 or no password. If any requirement is missing, arrange for someone at the Mac to unlock it after a plain restart, or choose **Restart and Unlock** if offered. Restart's window warns when only someone at the Mac can unlock it.
 - **To unlock a supported Mac over SSH after a plain restart**, open a Termix terminal to the host. **Mac Info** also offers **Open terminal** when key sign-in is refused. Enter the Mac user's FileVault password at the terminal prompt. Once the Mac finishes starting up, reconnect if needed.
 - **Restart and Unlock** avoids that wait, on Macs that support it (`fdesetup supportsauthrestart`). On those Macs with FileVault on, Restart's window has two buttons: **Restart** and **Restart and Unlock**. Restart and Unlock always needs the password, which has to be one that unlocks FileVault. macOS (`fdesetup authrestart`) then unlocks the disk by itself this one time, so the Mac comes back all the way. Until the restart, macOS keeps an unlock key in memory: that's how Apple's own updates restart a FileVault Mac. Where the optional sudoers line covers Restart, the window still opens on these Macs so you can choose, and plain Restart needs no password.
-- **Mac Info** shows the model, chip, memory, macOS version, uptime, battery, free disk, FileVault and sleep settings, and can ask the Mac which software updates it has waiting. Nothing is installed.
+- **Mac Info** shows the model, chip, memory, macOS version, uptime, battery, free disk, disk health, FileVault, sleep settings and the startup disk's wear, and can ask the Mac which software updates it has waiting. Nothing is installed.
+- **Disk health** is the startup disk's own SMART check, the status Disk Utility shows. **Failing** means the disk itself reports a serious problem: back up the Mac. A disk that doesn't report it, such as a USB disk, shows no disk health.
+- **Startup disk** shows what the disk's own log says, read with `diskutil` (no `sudo`, nothing to install):
+  - **Wear**: how much of the disk's rated write life is used. Past 100% the disk may still work, but it's past what the maker promises.
+  - **Spare blocks**: the spare space left to replace worn-out blocks.
+  - **Data written**: everything written to the disk over its life.
+  - **Data errors**: data the disk couldn't recover. Anything but **None** is a reason to back up.
+  - **Temperature** of the disk.
+
+  Wear past 100%, spare blocks below the disk's own threshold and any data error show as warnings. The section shows only where macOS shares the log (the SSDs in recent Macs). Others show disk health alone.
 
 ## Who can do what
 
